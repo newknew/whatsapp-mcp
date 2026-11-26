@@ -132,7 +132,7 @@ func newClient() (*Client, error) {
 	container, err := sqlstore.New(
 		ctx,
 		"sqlite",
-		fmt.Sprintf("file:%s?_pragma=foreign_keys(1)&_pragma=journal_mode(WAL)", dbPath),
+		sessionStoreDSN(dbPath),
 		newFileLogger("store"),
 	)
 	if err != nil {
@@ -157,6 +157,17 @@ func newClient() (*Client, error) {
 		lock:      lock,
 		configDir: configDir,
 	}, nil
+}
+
+// sessionStoreDSN builds the SQLite DSN for whatsmeow's session store.
+//
+// whatsmeow writes from several goroutines at once. busy_timeout makes a
+// writer wait for the lock instead of failing with SQLITE_BUSY, which
+// would drop the message being decrypted. _txlock=immediate takes the
+// write lock at BEGIN, so a read-then-write transaction cannot fail on
+// upgrade (SQLITE_BUSY_SNAPSHOT ignores busy_timeout).
+func sessionStoreDSN(dbPath string) string {
+	return fmt.Sprintf("file:%s?_pragma=foreign_keys(1)&_pragma=journal_mode(WAL)&_pragma=busy_timeout(10000)&_txlock=immediate", dbPath)
 }
 
 // acquireLock gets an exclusive file lock
