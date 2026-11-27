@@ -14,6 +14,7 @@ import (
 	"github.com/rs/zerolog"
 	"go.mau.fi/whatsmeow"
 	"go.mau.fi/whatsmeow/proto/waE2E"
+	"go.mau.fi/whatsmeow/store"
 	"go.mau.fi/whatsmeow/store/sqlstore"
 	"go.mau.fi/whatsmeow/types"
 	waLog "go.mau.fi/whatsmeow/util/log"
@@ -159,6 +160,16 @@ func newClient() (*Client, error) {
 	}, nil
 }
 
+// newWhatsmeowClient creates a whatsmeow client with our defaults.
+//
+// When a message fails to decrypt and the sender does not resend it
+// within a few seconds, whatsmeow asks our own phone for a copy.
+func newWhatsmeowClient(device *store.Device) *whatsmeow.Client {
+	cli := whatsmeow.NewClient(device, newFileLogger("client"))
+	cli.AutomaticMessageRerequestFromPhone = true
+	return cli
+}
+
 // sessionStoreDSN builds the SQLite DSN for whatsmeow's session store.
 //
 // whatsmeow writes from several goroutines at once. busy_timeout makes a
@@ -258,7 +269,7 @@ func (c *Client) Connect(ctx context.Context) error {
 	}
 
 	// Create client with debug logging
-	c.client = whatsmeow.NewClient(device, newFileLogger("client"))
+	c.client = newWhatsmeowClient(device)
 	c.client.EnableAutoReconnect = true
 
 	// Register event handler to capture messages
@@ -287,7 +298,7 @@ func (c *Client) RunInteractiveAuth(ctx context.Context) error {
 
 	// Create new device
 	device := c.container.NewDevice()
-	c.client = whatsmeow.NewClient(device, newFileLogger("client"))
+	c.client = newWhatsmeowClient(device)
 
 	qrChan, err := c.client.GetQRChannel(ctx)
 	if err != nil {
@@ -336,7 +347,7 @@ func (c *Client) StartBackgroundAuth(ctx context.Context) (string, error) {
 
 	// Create new device
 	device := c.container.NewDevice()
-	c.client = whatsmeow.NewClient(device, newFileLogger("client"))
+	c.client = newWhatsmeowClient(device)
 	c.client.EnableAutoReconnect = true
 
 	// Register event handler to capture messages (including history sync)
@@ -454,7 +465,7 @@ func (c *Client) PairWithPhone(ctx context.Context, phoneNumber string) (string,
 
 	// Create new device
 	device := c.container.NewDevice()
-	c.client = whatsmeow.NewClient(device, newFileLogger("client"))
+	c.client = newWhatsmeowClient(device)
 
 	// Use background context so pairing continues after MCP request returns
 	// The MCP request context would cancel when the tool call completes

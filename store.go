@@ -1589,3 +1589,10 @@ func (s *MessageStore) GetChatUnreadCount(ctx context.Context, chatJID string) (
 	}
 	return unreadCount, nil
 }
+
+// HasMessage reports whether a message with this ID is stored.
+func (s *MessageStore) HasMessage(ctx context.Context, id string) bool {
+	var n int
+	err := s.db.QueryRowContext(ctx, `SELECT 1 FROM messages WHERE id = ?`, id).Scan(&n)
+	return err == nil
+}

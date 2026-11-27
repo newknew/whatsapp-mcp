@@ -77,3 +77,16 @@ func TestSessionStoreOpens(t *testing.T) {
 	}
 	container.Close()
 }
+
+// Messages that fail to decrypt must be re-requested from the phone.
+func TestClientRerequestsFromPhone(t *testing.T) {
+	dsn := sessionStoreDSN(filepath.Join(t.TempDir(), "store.db"))
+	container, err := sqlstore.New(context.Background(), "sqlite", dsn, nil)
+	if err != nil {
+		t.Fatalf("open session store: %v", err)
+	}
+	defer container.Close()
+	if !newWhatsmeowClient(container.NewDevice()).AutomaticMessageRerequestFromPhone {
+		t.Fatal("phone re-request fallback is off")
+	}
+}

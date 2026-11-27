@@ -581,6 +581,11 @@ func registerTools(server *mcp.Server) {
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},
 		Description: "Get group metadata and participant list. Returns group name, topic, creation time, and all participants with phone numbers, names, and admin status. Pass chat_jid (group JID ending in @g.us) or invite_link (chat.whatsapp.com/... link, resolved without joining). Falls back to the local cache (source=cache) if WhatsApp rate-limits the live lookup; avoid calling it for many groups at once — use whatsapp_list_chats with query/participant to find a group instead.",
 	}, GetGroupInfo)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "whatsapp_rerequest_message",
+		Description: "Recover a message the bridge never stored (visible on the phone, absent from whatsapp_get_messages) by asking the primary phone to resend it. Needs chat_jid and message_id; sender_jid too for group messages. Waits up to 20s; received=true means it is now readable via whatsapp_get_messages. If the phone is asleep the reply can take a minute or more and is stored when it arrives. Failed decrypts are already re-requested automatically; use this for older gaps.",
+	}, RerequestMessageTool)
 }
 
 // PingInput is empty - no parameters needed

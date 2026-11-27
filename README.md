@@ -11,6 +11,8 @@ MCP server for WhatsApp messaging via [whatsmeow](https://github.com/tulir/whats
 - Read receipts and dismiss tracking
 - Group info, member lists, invite link lookup
 - Find groups by name or member
+- Undecryptable messages re-requested from the phone
+- `whatsapp_rerequest_message` recovers older gaps
 
 ## Groups
 
