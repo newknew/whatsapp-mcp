@@ -13,6 +13,7 @@ MCP server for WhatsApp messaging via [whatsmeow](https://github.com/tulir/whats
 - Find groups by name or member
 - Undecryptable messages re-requested from the phone
 - `whatsapp_rerequest_message` recovers older gaps
+- Edits rewrite the original message; edit rows are type `edit`
 
 ## Groups
 

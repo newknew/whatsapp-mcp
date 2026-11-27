@@ -335,6 +335,18 @@ func handleReparseEndpoint(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// "edits" replays stored edits onto the messages they changed
+	if mode == "edits" {
+		applied, failed, err := client.BackfillEdits(ctx)
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			fmt.Fprintf(w, `{"error": "%s"}`, err)
+			return
+		}
+		fmt.Fprintf(w, `{"applied_edits": %d, "failed": %d}`, applied, failed)
+		return
+	}
+
 	// Default: reparse message content/type from raw_proto
 	typeFilter := r.URL.Query().Get("type")
 	if typeFilter == "" {

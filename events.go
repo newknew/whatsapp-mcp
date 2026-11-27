@@ -85,6 +85,13 @@ func (h *EventHandler) handleMessage(evt *events.Message) {
 		}
 	}
 
+	// An edit rewrites the message it targets
+	if found, err := applyEdit(ctx, h.store, h.client.DecryptSecretEncryptedMessage, evt, msg); err != nil {
+		h.log("Error applying edit: %v", err)
+	} else if found {
+		h.log("Applied edit %s", msg.ID)
+	}
+
 	if err := h.store.StoreMessage(ctx, msg); err != nil {
 		h.log("Error storing message: %v", err)
 	} else {
@@ -467,6 +474,15 @@ func extractContent(msg *waE2E.Message) (content string, msgType string) {
 	// Edited message - extract the edited content
 	if edited := msg.EditedMessage; edited != nil {
 		return extractContent(edited.GetMessage())
+	}
+
+	// Edits: the new text, plain or still encrypted (decrypted by applyEdit)
+	if _, body := plainEdit(msg); body != nil {
+		content, _ := extractContent(body)
+		return content, "edit"
+	}
+	if isSecretEdit(msg) {
+		return "", "edit"
 	}
 
 	// Protocol messages (read receipts, typing, etc) - usually not stored

@@ -1596,3 +1596,49 @@ func (s *MessageStore) HasMessage(ctx context.Context, id string) bool {
 	err := s.db.QueryRowContext(ctx, `SELECT 1 FROM messages WHERE id = ?`, id).Scan(&n)
 	return err == nil
 }
+
+// ApplyEdit sets the text of an edited message. Reports whether it exists.
+func (s *MessageStore) ApplyEdit(ctx context.Context, targetID, content string) (bool, error) {
+	var found bool
+	err := retryOnBusy(ctx, 5, func() error {
+		res, err := s.db.ExecContext(ctx, `UPDATE messages SET content = ? WHERE id = ?`, content, targetID)
+		if err != nil {
+			return err
+		}
+		n, _ := res.RowsAffected()
+		found = n > 0
+		return nil
+	})
+	return found, err
+}
+
+// SetContent overwrites the parsed content and type of one message.
+func (s *MessageStore) SetContent(ctx context.Context, id, content, msgType string) error {
+	return retryOnBusy(ctx, 5, func() error {
+		_, err := s.db.ExecContext(ctx, `UPDATE messages SET content = ?, type = ? WHERE id = ?`, content, msgType, id)
+		return err
+	})
+}
+
+// StoredEdits returns every stored edit message, oldest first.
+func (s *MessageStore) StoredEdits(ctx context.Context) ([]*Message, error) {
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT id, chat_jid, sender_jid, is_from_me, raw_proto FROM messages
+		WHERE raw_proto LIKE '%MESSAGE_EDIT%'
+		ORDER BY timestamp, created_at
+	`)
+	if err != nil {
+		return nil, fmt.Errorf("query edits: %w", err)
+	}
+	defer rows.Close()
+
+	var edits []*Message
+	for rows.Next() {
+		m := &Message{}
+		if err := rows.Scan(&m.ID, &m.ChatJID, &m.SenderJID, &m.IsFromMe, &m.RawProto); err != nil {
+			return nil, fmt.Errorf("scan edit: %w", err)
+		}
+		edits = append(edits, m)
+	}
+	return edits, rows.Err()
+}
